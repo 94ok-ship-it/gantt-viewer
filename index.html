@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0f172a" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Gantt" />
+<meta name="description" content="Gantt Studio 모바일 뷰어 — GitHub Secret Gist 연동" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%231B365D' stroke='%2338BDF8' stroke-width='2.5'/%3E%3Crect x='8' y='9' width='48' height='7' rx='3' fill='%23334155'/%3E%3Crect x='41' y='18' width='5' height='36' rx='2' fill='%23E11D48'/%3E%3Crect x='10' y='21' width='24' height='8' rx='3' fill='%2338BDF8'/%3E%3Crect x='18' y='33' width='20' height='8' rx='3' fill='%2322C55E'/%3E%3Crect x='26' y='45' width='28' height='8' rx='3' fill='%23F59E0B'/%3E%3C/svg%3E" />
+<title>Gantt Studio Mobile</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #131c2e;
+    --surface-2: #1c2840;
+    --border: #26354f;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-bg: #1b365d;
+    --danger: #f43f5e;
+    --warn: #f59e0b;
+    --ok: #22c55e;
+    --sat-bg: rgba(56, 189, 248, 0.08);
+    --sun-bg: rgba(244, 63, 94, 0.10);
+    --hol-bg: rgba(244, 63, 94, 0.19);
+    --vac-bg: rgba(250, 204, 21, 0.18);
+    --grid-line: rgba(148, 163, 184, 0.14);
+    --month-line: rgba(148, 163, 184, 0.36);
+    --nav-h: 60px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+    font-size: 14px;
+    overflow: hidden;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    width: 100vw;
+    padding-top: var(--safe-top);
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    z-index: 30;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand-title {
+    font-weight: 800;
+    font-size: 15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .icon-btn:active { opacity: 0.75; }
+  .icon-btn.spinning { opacity: 0.6; pointer-events: none; }
+
+  /* Controls Strip */
+  .ctrl-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    background: #0f172a;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    flex-shrink: 0;
+    scrollbar-width: none;
+  }
+  .ctrl-strip::-webkit-scrollbar { display: none; }
+  .pill {
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .pill.active {
+    background: var(--accent-bg);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .pill.today-btn {
+    background: rgba(244, 63, 94, 0.16);
+    border-color: rgba(244, 63, 94, 0.55);
+    color: #fda4af;
+  }
+  .sep-dot {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    flex-shrink: 0;
+    margin: 0 2px;
+  }
+
+  /* Main Views */
+  .main {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .view {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .view.active { display: flex; }
+
+  /* Gantt Scroll Container */
+  .gantt-scroller {
+    flex: 1;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--bg);
+    position: relative;
+  }
+  .gantt-canvas-wrap {
+    position: relative;
+    min-height: 100%;
+  }
+  .gantt-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .gantt-corner {
+    position: sticky;
+    left: 0;
+    z-index: 25;
+    background: var(--surface);
+    border-right: 1px solid var(--month-line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .gantt-hdr-timeline {
+    position: relative;
+    flex-shrink: 0;
+  }
+  .hdr-month {
+    position: absolute;
+    top: 0;
+    height: 22px;
+    border-right: 1px solid var(--month-line);
+    border-bottom: 1px solid var(--grid-line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #e2e8f0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .hdr-week {
+    position: absolute;
+    top: 22px;
+    height: 19px;
+    border-right: 1px solid var(--grid-line);
+    border-bottom: 1px solid var(--grid-line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: var(--muted);
+    overflow: hidden;
+  }
+  .hdr-day {
+    position: absolute;
+    top: 41px;
+    height: 21px;
+    border-right: 1px solid var(--grid-line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    color: var(--muted);
+    overflow: hidden;
+  }
+  .hdr-day.sat { background: var(--sat-bg); color: #7dd3fc; }
+  .hdr-day.sun { background: var(--sun-bg); color: #fda4af; }
+  .hdr-day.hol { background: var(--hol-bg); color: #fda4af; font-weight: 700; }
+  .hdr-day.vac { background: var(--vac-bg); color: #fde047; font-weight: 700; }
+  .hdr-day.today { background: var(--danger); color: #fff; font-weight: 800; }
+
+  .gantt-body {
+    position: relative;
+    display: flex;
+  }
+  .gantt-left-col {
+    position: sticky;
+    left: 0;
+    z-index: 15;
+    background: var(--surface);
+    border-right: 1px solid var(--month-line);
+    flex-shrink: 0;
+  }
+  .group-cell {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-bottom: 1px solid var(--month-line);
+    padding: 4px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow: hidden;
+    word-break: break-word;
+  }
+  .spare-cell {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-bottom: 1px solid var(--grid-line);
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .gantt-grid {
+    position: relative;
+    flex-shrink: 0;
+  }
+  .col-tint {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    pointer-events: none;
+  }
+  .grid-row-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--grid-line);
+    pointer-events: none;
+  }
+  .grid-row-line.group-end {
+    background: var(--month-line);
+  }
+  .grid-col-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--grid-line);
+    pointer-events: none;
+  }
+  .grid-col-line.month {
+    background: var(--month-line);
+  }
+  .milestone-band {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    pointer-events: auto;
+    cursor: pointer;
+    z-index: 4;
+  }
+  .milestone-cap {
+    position: absolute;
+    top: 2px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+    z-index: 9;
+    cursor: pointer;
+  }
+  .today-line {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: repeating-linear-gradient(
+      to bottom,
+      #f43f5e 0px,
+      #f43f5e 6px,
+      transparent 6px,
+      transparent 10px
+    );
+    z-index: 11;
+    pointer-events: none;
+  }
+  .task-bar {
+    position: absolute;
+    border-radius: 5px;
+    border: 1.5px solid;
+    padding: 2px 6px;
+    display: flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.15;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    z-index: 6;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.28);
+  }
+  .task-bar.scope-week {
+    border-style: dashed;
+  }
+  .task-bar:active {
+    transform: scale(0.985);
+    filter: brightness(1.08);
+  }
+  .empty-timeline-hint {
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* Agenda & Milestone Lists */
+  .search-wrap {
+    padding: 8px 12px 4px;
+    background: #0f172a;
+    flex-shrink: 0;
+  }
+  .search-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .list-scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 12px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    cursor: pointer;
+  }
+  .card:active { background: var(--surface-2); }
+  .card-stripe {
+    width: 5px;
+    align-self: stretch;
+    border-radius: 99px;
+    flex-shrink: 0;
+  }
+  .card-body { flex: 1; min-width: 0; }
+  .card-title {
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  .card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 5px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .tag {
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: #cbd5e1;
+  }
+  .tag.dday { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+  .tag.dday-now { background: rgba(244, 63, 94, 0.22); border-color: rgba(244, 63, 94, 0.6); color: #fda4af; }
+  .tag.dday-past { opacity: 0.6; }
+  .card-note {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #cbd5e1;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.35;
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    padding: 6px 2px 2px;
+  }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    display: flex;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding-bottom: var(--safe-bottom);
+    flex-shrink: 0;
+    z-index: 30;
+  }
+  .nav-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 8px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .nav-btn .ico { font-size: 17px; line-height: 1.1; }
+  .nav-btn.active { color: var(--accent); }
+
+  /* Bottom Sheet / Modal */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.58);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 100;
+  }
+  .backdrop.open { display: flex; }
+  .backdrop.center { align-items: center; padding: 16px; }
+  .sheet {
+    width: 100%;
+    max-width: 560px;
+    max-height: 82dvh;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px 16px 0 0;
+    padding: 14px 16px calc(18px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.45);
+  }
+  .backdrop.center .sheet {
+    border-radius: 14px;
+    padding-bottom: 18px;
+  }
+  .sheet-grab {
+    width: 38px;
+    height: 4px;
+    border-radius: 99px;
+    background: #475569;
+    align-self: center;
+    margin-bottom: 2px;
+  }
+  .sheet-title {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 74px 1fr;
+    gap: 7px 10px;
+    font-size: 13px;
+  }
+  .detail-k { color: var(--muted); font-weight: 600; }
+  .detail-v { color: var(--text); word-break: break-word; }
+  .note-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    color: #e2e8f0;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .field label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .field input[type="text"],
+  .field input[type="password"] {
+    width: 100%;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 9px 11px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+  }
+  .field input:focus { border-color: var(--accent); }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .btn {
+    flex: 1;
+    min-width: 100px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .btn.primary {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #fff;
+  }
+  .btn.danger {
+    background: rgba(244, 63, 94, 0.16);
+    border-color: rgba(244, 63, 94, 0.5);
+    color: #fda4af;
+  }
+  .hint-text {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .err-text {
+    font-size: 12px;
+    color: #fda4af;
+    background: rgba(244, 63, 94, 0.14);
+    border: 1px solid rgba(244, 63, 94, 0.45);
+    padding: 8px 10px;
+    border-radius: 7px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(74px + var(--safe-bottom));
+    transform: translateX(-50%) translateY(12px);
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid var(--accent);
+    color: #f8fafc;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 200;
+    max-width: 90vw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .week-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true" style="flex-shrink:0;">
+        <rect x="2" y="2" width="60" height="60" rx="14" fill="#1B365D" stroke="#38BDF8" stroke-width="2.5"/>
+        <rect x="8" y="9" width="48" height="7" rx="3" fill="#334155"/>
+        <rect x="41" y="18" width="5" height="36" rx="2" fill="#E11D48"/>
+        <rect x="10" y="21" width="24" height="8" rx="3" fill="#38BDF8"/>
+        <rect x="18" y="33" width="20" height="8" rx="3" fill="#22C55E"/>
+        <rect x="26" y="45" width="28" height="8" rx="3" fill="#F59E0B"/>
+      </svg>
+      <div style="min-width:0;">
+        <div class="brand-title" id="hdrTitle">Gantt Studio Mobile</div>
+        <div class="brand-sub" id="hdrSub">연결 대기 중</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnRefresh" title="새로고침">↻</button>
+      <button class="icon-btn" id="btnSettings" title="설정">⚙️</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Tab 1: Timeline -->
+    <section class="view active" id="viewTimeline">
+      <div class="ctrl-strip" id="timelineCtrl">
+        <button class="pill active" data-period="q1">Q1</button>
+        <button class="pill" data-period="q2">Q2</button>
+        <button class="pill" data-period="q3">Q3</button>
+        <button class="pill" data-period="q4">Q4</button>
+        <button class="pill" data-period="week">주간</button>
+        <div class="sep-dot"></div>
+        <button class="pill today-btn" id="btnJumpToday">📍오늘</button>
+        <button class="pill" id="btnZoom">🔍 기본</button>
+        <div class="week-nav" id="weekNav" style="display:none;">
+          <button class="pill" id="btnPrevWk">◀</button>
+          <span id="weekLabel" style="font-size:11px;font-weight:700;color:#cbd5e1;white-space:nowrap;"></span>
+          <button class="pill" id="btnNextWk">▶</button>
+        </div>
+      </div>
+      <div class="ctrl-strip" id="groupFilterStrip" style="padding-top:4px;padding-bottom:7px;"></div>
+      <div class="gantt-scroller" id="ganttScroller">
+        <div class="gantt-canvas-wrap" id="ganttCanvasWrap"></div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Agenda -->
+    <section class="view" id="viewAgenda">
+      <div class="ctrl-strip" id="agendaFilterStrip">
+        <button class="pill active" data-af="week">이번 주</button>
+        <button class="pill" data-af="today">오늘</button>
+        <button class="pill" data-af="nextweek">다음 주</button>
+        <button class="pill" data-af="month">이번 달</button>
+        <button class="pill" data-af="all">전체</button>
+      </div>
+      <div class="search-wrap">
+        <input class="search-input" id="agendaSearch" type="search" placeholder="작업명, 대분류, 메모 검색..." />
+      </div>
+      <div class="list-scroll" id="agendaList"></div>
+    </section>
+
+    <!-- Tab 3: Milestones & Holidays -->
+    <section class="view" id="viewMarkers">
+      <div class="ctrl-strip" id="markerFilterStrip">
+        <button class="pill active" data-mf="all">전체</button>
+        <button class="pill" data-mf="milestone">마일스톤</button>
+        <button class="pill" data-mf="vacation">휴가</button>
+        <button class="pill" data-mf="holiday">공휴일</button>
+      </div>
+      <div class="list-scroll" id="markerList"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="timeline"><span class="ico">📊</span><span>타임라인</span></button>
+    <button class="nav-btn" data-tab="agenda"><span class="ico">📋</span><span>일정</span></button>
+    <button class="nav-btn" data-tab="markers"><span class="ico">🚩</span><span>마일스톤</span></button>
+  </nav>
+</div>
+
+<!-- Detail Bottom Sheet -->
+<div class="backdrop" id="detailBackdrop">
+  <div class="sheet" id="detailSheet">
+    <div class="sheet-grab"></div>
+    <div class="sheet-title" id="detailTitle"></div>
+    <div class="detail-grid" id="detailGrid"></div>
+    <div class="note-box" id="detailNote" style="display:none;"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="btnCloseDetail">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Passphrase Prompt Modal -->
+<div class="backdrop center" id="passBackdrop">
+  <div class="sheet">
+    <div class="sheet-title">🔒 암호화된 간트차트</div>
+    <div class="hint-text">이 Gist 데이터는 비밀번호로 보호되어 있습니다. PC Gantt Studio에 설정한 비밀번호를 입력하세요.</div>
+    <div id="passErr" class="err-text" style="display:none;"></div>
+    <div class="field">
+      <label for="passPromptInput">비밀번호</label>
+      <input type="password" id="passPromptInput" placeholder="비밀번호 입력" autocomplete="current-password" />
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#cbd5e1;">
+      <input type="checkbox" id="passRememberChk" checked /> 이 기기에 기억하기 (다음부터 자동 열기)
+    </label>
+    <div class="btn-row">
+      <button class="btn" id="btnPassCancel">닫기</button>
+      <button class="btn primary" id="btnPassSubmit">복호화하여 열기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="backdrop center" id="settingsBackdrop">
+  <div class="sheet">
+    <div class="sheet-title">⚙️ 뷰어 설정</div>
+    <div class="field">
+      <label for="cfgGistId">GitHub Secret Gist ID</label>
+      <input type="text" id="cfgGistId" placeholder="예: a1b2c3d4e5f6..." />
+    </div>
+    <div class="field">
+      <label for="cfgPass">복호화 비밀번호 (암호화 사용 시)</label>
+      <input type="password" id="cfgPass" placeholder="암호화 안 했으면 비워두기" />
+    </div>
+    <div class="hint-text" id="cfgStatusText"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="btnSaveCfg">저장 & 불러오기</button>
+      <button class="btn" id="btnOpenLocal">로컬 JSON 열기</button>
+      <input type="file" id="localFileInput" accept=".json,application/json" style="display:none;" />
+    </div>
+    <div class="btn-row">
+      <button class="btn danger" id="btnClearCache">캐시·비밀번호 초기화</button>
+      <button class="btn" id="btnCloseCfg">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* BEGIN_GANTT_CRYPTO */
+const GanttCrypto = (() => {
+  'use strict';
+  const MAGIC = 'gantt-studio-enc-v1';
+  const DEFAULT_ITER = 50000;
+  const te = new TextEncoder();
+  const td = new TextDecoder();
+
+  const K = new Uint32Array([
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ]);
+
+  function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+  function rotl(x, n) { return (x << n) | (x >>> (32 - n)); }
+
+  function sha256(bytes) {
+    const len = bytes.length;
+    const bitLenHi = Math.floor((len * 8) / 0x100000000);
+    const bitLenLo = (len * 8) >>> 0;
+    const paddedLen = Math.ceil((len + 9) / 64) * 64;
+    const buf = new Uint8Array(paddedLen);
+    buf.set(bytes);
+    buf[len] = 0x80;
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(paddedLen - 8, bitLenHi, false);
+    dv.setUint32(paddedLen - 4, bitLenLo, false);
+
+    let h0=0x6a09e667, h1=0xbb67ae85, h2=0x3c6ef372, h3=0xa54ff53a;
+    let h4=0x510e527f, h5=0x9b05688c, h6=0x1f83d9ab, h7=0x5be0cd19;
+    const w = new Uint32Array(64);
+
+    for (let i = 0; i < paddedLen; i += 64) {
+      for (let t = 0; t < 16; t++) w[t] = dv.getUint32(i + t * 4, false);
+      for (let t = 16; t < 64; t++) {
+        const s0 = rotr(w[t-15], 7) ^ rotr(w[t-15], 18) ^ (w[t-15] >>> 3);
+        const s1 = rotr(w[t-2], 17) ^ rotr(w[t-2], 19) ^ (w[t-2] >>> 10);
+        w[t] = (w[t-16] + s0 + w[t-7] + s1) >>> 0;
+      }
+      let a=h0, b=h1, c=h2, d=h3, e=h4, f=h5, g=h6, h=h7;
+      for (let t = 0; t < 64; t++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const ch = (e & f) ^ (~e & g);
+        const temp1 = (h + S1 + ch + K[t] + w[t]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const temp2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0;
+        d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+      h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+    }
+    const out = new Uint8Array(32);
+    const odv = new DataView(out.buffer);
+    [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v, idx) => odv.setUint32(idx * 4, v, false));
+    return out;
+  }
+
+  function concatBytes(...arrs) {
+    let total = 0;
+    for (const a of arrs) total += a.length;
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (const a of arrs) { out.set(a, off); off += a.length; }
+    return out;
+  }
+
+  function hmacSha256(key, msg) {
+    const k = key.length > 64 ? sha256(key) : key;
+    const block = new Uint8Array(64);
+    block.set(k);
+    const ipad = new Uint8Array(64 + msg.length);
+    const opad = new Uint8Array(64 + 32);
+    for (let i = 0; i < 64; i++) {
+      ipad[i] = block[i] ^ 0x36;
+      opad[i] = block[i] ^ 0x5c;
+    }
+    ipad.set(msg, 64);
+    const inner = sha256(ipad);
+    opad.set(inner, 64);
+    return sha256(opad);
+  }
+
+  function pbkdf2Sha256(passBytes, salt, iterations, dkLen) {
+    const blocks = Math.ceil(dkLen / 32);
+    const out = new Uint8Array(blocks * 32);
+    const idxBuf = new Uint8Array(4);
+    const idv = new DataView(idxBuf.buffer);
+    for (let b = 1; b <= blocks; b++) {
+      idv.setUint32(0, b, false);
+      let u = hmacSha256(passBytes, concatBytes(salt, idxBuf));
+      const t = u.slice();
+      for (let i = 1; i < iterations; i++) {
+        u = hmacSha256(passBytes, u);
+        for (let j = 0; j < 32; j++) t[j] ^= u[j];
+      }
+      out.set(t, (b - 1) * 32);
+    }
+    return out.slice(0, dkLen);
+  }
+
+  function qround(s, a, b, c, d) {
+    s[a] = (s[a] + s[b]) >>> 0; s[d] = rotl(s[d] ^ s[a], 16);
+    s[c] = (s[c] + s[d]) >>> 0; s[b] = rotl(s[b] ^ s[c], 12);
+    s[a] = (s[a] + s[b]) >>> 0; s[d] = rotl(s[d] ^ s[a], 8);
+    s[c] = (s[c] + s[d]) >>> 0; s[b] = rotl(s[b] ^ s[c], 7);
+  }
+
+  function chacha20Block(key, counter, nonce) {
+    const kdv = new DataView(key.buffer, key.byteOffset, 32);
+    const ndv = new DataView(nonce.buffer, nonce.byteOffset, 12);
+    const init = new Uint32Array([
+      0x61707865, 0x3320646e, 0x79622d32, 0x6b206574,
+      kdv.getUint32(0, true), kdv.getUint32(4, true), kdv.getUint32(8, true), kdv.getUint32(12, true),
+      kdv.getUint32(16, true), kdv.getUint32(20, true), kdv.getUint32(24, true), kdv.getUint32(28, true),
+      counter >>> 0, ndv.getUint32(0, true), ndv.getUint32(4, true), ndv.getUint32(8, true)
+    ]);
+    const st = init.slice();
+    for (let i = 0; i < 10; i++) {
+      qround(st, 0, 4, 8, 12); qround(st, 1, 5, 9, 13); qround(st, 2, 6, 10, 14); qround(st, 3, 7, 11, 15);
+      qround(st, 0, 5, 10, 15); qround(st, 1, 6, 11, 12); qround(st, 2, 7, 8, 13); qround(st, 3, 4, 9, 14);
+    }
+    const out = new Uint8Array(64);
+    const odv = new DataView(out.buffer);
+    for (let i = 0; i < 16; i++) odv.setUint32(i * 4, (st[i] + init[i]) >>> 0, true);
+    return out;
+  }
+
+  function chacha20Xor(key, nonce, counter, data) {
+    const out = new Uint8Array(data.length);
+    let c = counter >>> 0;
+    for (let off = 0; off < data.length; off += 64) {
+      const ks = chacha20Block(key, c++, nonce);
+      const end = Math.min(64, data.length - off);
+      for (let i = 0; i < end; i++) out[off + i] = data[off + i] ^ ks[i];
+    }
+    return out;
+  }
+
+  function toBase64(bytes) {
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  function fromBase64(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function constEq(a, b) {
+    if (a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+    return diff === 0;
+  }
+
+  function randomBytes(n) {
+    const arr = new Uint8Array(n);
+    const c = (typeof globalThis !== 'undefined' && globalThis.crypto) || (typeof crypto !== 'undefined' ? crypto : null);
+    if (!c || !c.getRandomValues) throw new Error('안전한 난수 생성기를 사용할 수 없습니다.');
+    c.getRandomValues(arr);
+    return arr;
+  }
+
+  function encryptText(plaintext, passphrase, iter = DEFAULT_ITER) {
+    const salt = randomBytes(16);
+    const nonce = randomBytes(12);
+    const dk = pbkdf2Sha256(te.encode(passphrase), salt, iter, 64);
+    const encKey = dk.slice(0, 32);
+    const macKey = dk.slice(32, 64);
+    const ct = chacha20Xor(encKey, nonce, 1, te.encode(plaintext));
+    const mac = hmacSha256(macKey, concatBytes(te.encode(MAGIC), salt, nonce, ct));
+    return {
+      format: MAGIC,
+      alg: 'ChaCha20-HMAC-SHA256',
+      kdf: 'PBKDF2-SHA256',
+      iter,
+      salt: toBase64(salt),
+      nonce: toBase64(nonce),
+      ct: toBase64(ct),
+      mac: toBase64(mac),
+    };
+  }
+
+  function decryptText(payload, passphrase) {
+    if (!payload || payload.format !== MAGIC) {
+      throw new Error('지원되지 않는 암호화 형식입니다.');
+    }
+    const salt = fromBase64(payload.salt);
+    const nonce = fromBase64(payload.nonce);
+    const ct = fromBase64(payload.ct);
+    const mac = fromBase64(payload.mac);
+    const iter = Number(payload.iter) || DEFAULT_ITER;
+    const dk = pbkdf2Sha256(te.encode(passphrase), salt, iter, 64);
+    const encKey = dk.slice(0, 32);
+    const macKey = dk.slice(32, 64);
+    const expected = hmacSha256(macKey, concatBytes(te.encode(MAGIC), salt, nonce, ct));
+    if (!constEq(expected, mac)) {
+      throw new Error('비밀번호가 올바르지 않거나 데이터가 손상되었습니다.');
+    }
+    const pt = chacha20Xor(encKey, nonce, 1, ct);
+    return td.decode(pt);
+  }
+
+  function isEncryptedPayload(obj) {
+    return Boolean(obj && typeof obj === 'object' && obj.format === MAGIC);
+  }
+
+  return { sha256, hmacSha256, pbkdf2Sha256, encryptText, decryptText, isEncryptedPayload, toBase64, fromBase64 };
+})();
+/* END_GANTT_CRYPTO */
+
+(() => {
+  'use strict';
+
+  const CFG_KEY = 'gantt_mobile_cfg_v1';
+  const CACHE_KEY = 'gantt_mobile_cache_v1';
+  const WD_KO = ['일', '월', '화', '수', '목', '금', '토'];
+  const NEUTRAL = { fill: '#FFFFFF', text: '#0F172A', border: '#334155' };
+  const MARKER_META = {
+    holiday:          { label: '공휴일', fill: '#ef4444', tint: 'rgba(244,63,94,0.18)', kind: 'holiday' },
+    vacation:         { label: '휴가',   fill: '#eab308', tint: 'rgba(250,204,21,0.20)', kind: 'vacation' },
+    milestone:        { label: '마일스톤', fill: '#0284c7', tint: 'rgba(2,132,199,0.22)', kind: 'milestone' },
+    milestone_red:    { label: '중요 마일스톤', fill: '#e11d48', tint: 'rgba(225,29,72,0.28)', kind: 'milestone' },
+    milestone_purple: { label: '기타 마일스톤', fill: '#7c3aed', tint: 'rgba(124,58,237,0.24)', kind: 'milestone' },
+  };
+
+  // Date helpers (UTC integer days)
+  function ymdToDay(y, m, d) { return Math.floor(Date.UTC(y, m - 1, d) / 86400000); }
+  function parseDay(s) {
+    const p = String(s || '').split('-').map(Number);
+    if (p.length !== 3 || p.some(isNaN)) return ymdToDay(2027, 1, 1);
+    return ymdToDay(p[0], p[1], p[2]);
+  }
+  function todayDay() {
+    const n = new Date();
+    return ymdToDay(n.getFullYear(), n.getMonth() + 1, n.getDate());
+  }
+  function dayToObj(day) { return new Date(day * 86400000); }
+  function fmtDay(day) {
+    const d = dayToObj(day);
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+  }
+  function fmtMD(day) {
+    const d = dayToObj(day);
+    return `${d.getUTCMonth()+1}/${d.getUTCDate()}`;
+  }
+  function wd(day) { return dayToObj(day).getUTCDay(); }
+  function fmtKo(day) { return `${fmtMD(day)}(${WD_KO[wd(day)]})`; }
+  function mondayOf(day) { return day - ((wd(day) + 6) % 7); }
+  function isoWeek(day) {
+    const dt = dayToObj(day);
+    const tmp = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()));
+    const dn = tmp.getUTCDay() || 7;
+    tmp.setUTCDate(tmp.getUTCDate() + 4 - dn);
+    const ys = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+    return Math.ceil((((tmp - ys) / 86400000) + 1) / 7);
+  }
+  function ddayText(sDay, eDay) {
+    const td = todayDay();
+    if (td >= sDay && td <= eDay) return { text: '진행 중', cls: 'dday-now' };
+    if (td < sDay) {
+      const diff = sDay - td;
+      return { text: `D-${diff}`, cls: diff <= 7 ? 'dday-now' : 'dday' };
+    }
+    return { text: `종료 (+${td - eDay}일)`, cls: 'dday-past' };
+  }
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  }
+
+  // App state
+  let cfg = loadCfg();
+  let state = null;
+  let pendingEncryptedPayload = null;
+  let activeTab = 'timeline';
+  let activePeriod = 'q1'; // q1|q2|q3|q4|week
+  let activeWeekStart = mondayOf(todayDay());
+  let activeGroupFilter = 'all';
+  let zoomLevel = 1; // 0=compact, 1=normal, 2=wide
+  let agendaFilter = 'week';
+  let markerFilter = 'all';
+  let lastSyncAt = '';
+
+  function loadCfg() {
+    try {
+      const raw = localStorage.getItem(CFG_KEY);
+      if (raw) return Object.assign({ gistId: '', pass: '' }, JSON.parse(raw));
+    } catch (_) {}
+    return { gistId: '', pass: '' };
+  }
+  function saveCfg() {
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (_) {}
+  }
+  function loadCache() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return null;
+  }
+  function saveCache(obj, syncedAt) {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ data: obj, syncedAt }));
+    } catch (_) {}
+  }
+  function readGistIdFromUrl() {
+    const hash = window.location.hash || '';
+    const hm = hash.match(/(?:^|[#&])gist=([a-f0-9]+)/i);
+    if (hm) return hm[1];
+    const sp = new URLSearchParams(window.location.search);
+    const q = sp.get('gist');
+    if (q && /^[a-f0-9]+$/i.test(q)) return q;
+    return '';
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  function updateHeader() {
+    const titleEl = document.getElementById('hdrTitle');
+    const subEl = document.getElementById('hdrSub');
+    if (state) {
+      titleEl.textContent = state.fileName || `${state.year || 2027} 간트차트`;
+      const parts = [];
+      if (state.owner) parts.push(state.owner);
+      if (state.updatedAt) parts.push(`수정 ${state.updatedAt}`);
+      if (lastSyncAt) parts.push(`동기화 ${lastSyncAt}`);
+      subEl.textContent = parts.join(' · ') || `${state.tasks.length}개 작업`;
+    } else {
+      titleEl.textContent = 'Gantt Studio Mobile';
+      subEl.textContent = cfg.gistId ? `Gist: ${cfg.gistId.slice(0, 8)}...` : '설정에서 Gist ID 입력 필요';
+    }
+  }
+
+  function getTaskColors(task) {
+    const preset = (state.presets || []).find(p => p.id === task.category);
+    return {
+      fill: task.customFill || (preset && preset.fill) || NEUTRAL.fill,
+      text: task.customText || (preset && preset.text) || NEUTRAL.text,
+      border: task.customBorder || (preset && preset.border) || NEUTRAL.border,
+    };
+  }
+
+  function getGroupById(id) {
+    return (state.groups || []).find(g => g.id === id) || null;
+  }
+
+  function pickDefaultPeriod() {
+    if (!state) return;
+    const td = todayDay();
+    const y = state.year || 2027;
+    if (dayToObj(td).getUTCFullYear() === y) {
+      const m = dayToObj(td).getUTCMonth();
+      activePeriod = 'q' + (Math.floor(m / 3) + 1);
+      activeWeekStart = mondayOf(td);
+    } else {
+      activePeriod = 'q1';
+      activeWeekStart = mondayOf(ymdToDay(y, 1, 1));
+    }
+    syncPeriodPills();
+  }
+
+  function syncPeriodPills() {
+    document.querySelectorAll('#timelineCtrl [data-period]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.period === activePeriod);
+    });
+    const wkNav = document.getElementById('weekNav');
+    if (activePeriod === 'week') {
+      wkNav.style.display = 'flex';
+      const w = isoWeek(activeWeekStart);
+      document.getElementById('weekLabel').textContent = `W${String(w).padStart(2,'0')} ${fmtMD(activeWeekStart)}–${fmtMD(activeWeekStart + 6)}`;
+    } else {
+      wkNav.style.display = 'none';
+    }
+  }
+
+  function renderGroupFilters() {
+    const strip = document.getElementById('groupFilterStrip');
+    if (!state || !state.groups || !state.groups.length) {
+      strip.style.display = 'none';
+      return;
+    }
+    strip.style.display = 'flex';
+    const items = [{ id: 'all', name: '전체 대분류' }, ...state.groups.map(g => ({ id: g.id, name: g.name.replace(/\n/g, ' ') || '(이름 없음)' }))];
+    strip.innerHTML = items.map(it =>
+      `<button class="pill ${activeGroupFilter === it.id ? 'active' : ''}" data-gf="${esc(it.id)}">${esc(it.name)}</button>`
+    ).join('');
+    strip.querySelectorAll('[data-gf]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeGroupFilter = btn.dataset.gf;
+        renderGroupFilters();
+        renderTimeline();
+      });
+    });
+  }
+
+  function buildRowsLayout() {
+    const groups = (state.groups || []).filter(g => activeGroupFilter === 'all' || g.id === activeGroupFilter);
+    const mult = activePeriod === 'week' ? 6 : 1;
+    const rows = [];
+    const groupBands = [];
+    let cursor = 0;
+
+    for (const g of groups) {
+      const span = Math.max(1, (Number(g.rowSpan) || 1));
+      const startRow = cursor;
+      for (let i = 0; i < span; i++) rows.push({ groupId: g.id, localRow: i, isGroupEnd: i === span - 1 });
+      groupBands.push({ group: g, startRow, span });
+      cursor += span;
+    }
+
+    // Check unassigned tasks
+    const unassigned = (state.tasks || []).filter(t => !t.groupId && activeGroupFilter === 'all');
+    if (unassigned.length) {
+      let maxR = 0;
+      for (const t of unassigned) {
+        const lr = Math.floor((Number(t.localRow) || 0) / (t.scope === 'week' && activePeriod !== 'week' ? 6 : 1));
+        const rs = Math.max(1, Math.round((Number(t.rowSpan) || 1) / (t.scope === 'week' && activePeriod !== 'week' ? 6 : 1)));
+        maxR = Math.max(maxR, lr + rs);
+      }
+      const startRow = cursor;
+      for (let i = 0; i < Math.max(1, maxR); i++) rows.push({ groupId: null, localRow: i, isGroupEnd: i === maxR - 1 });
+      groupBands.push({ group: { id: null, name: '미분류', bgColor: '#1e293b', textColor: '#cbd5e1' }, startRow, span: Math.max(1, maxR) });
+      cursor += Math.max(1, maxR);
+    }
+
+    if (rows.length === 0) {
+      rows.push({ groupId: null, localRow: 0, isGroupEnd: true });
+    }
+
+    const rowMap = new Map();
+    groupBands.forEach(b => rowMap.set(b.group.id, b.startRow));
+    return { rows, groupBands, rowMap, totalRows: rows.length, mult };
+  }
+
+  function renderTimeline(autoScrollToday = false) {
+    const wrap = document.getElementById('ganttCanvasWrap');
+    if (!state) {
+      wrap.innerHTML = `<div class="empty-timeline-hint">
+        <div style="font-size:32px;margin-bottom:8px;">☁️</div>
+        <div style="font-weight:700;color:#e2e8f0;margin-bottom:6px;">불러온 간트차트가 없습니다.</div>
+        <div>우측 상단 <b>⚙️ 설정</b>에서 Secret Gist ID를 입력하거나,<br>로컬 JSON 파일을 열어 확인할 수 있습니다.</div>
+      </div>`;
+      return;
+    }
+
+    const y = state.year || 2027;
+    let startDay, endDay;
+    if (activePeriod === 'week') {
+      startDay = activeWeekStart;
+      endDay = activeWeekStart + 6;
+    } else {
+      const q = Number(activePeriod.slice(1)) || 1;
+      const sm = (q - 1) * 3 + 1;
+      startDay = ymdToDay(y, sm, 1);
+      endDay = ymdToDay(y, sm + 3, 1) - 1;
+    }
+
+    const dayCount = endDay - startDay + 1;
+    const dayPxTable = activePeriod === 'week' ? [48, 68, 92] : [6.5, 11.5, 18];
+    const dayPx = dayPxTable[zoomLevel] || dayPxTable[1];
+    const leftW = activePeriod === 'week' ? 78 : 88;
+    const rowH = activePeriod === 'week' ? 40 : 32;
+    const hdrH = 62;
+    const timelineW = Math.round(dayCount * dayPx);
+
+    const { groupBands, rowMap, totalRows } = buildRowsLayout();
+    const bodyH = totalRows * rowH;
+
+    // Build marker lookup per day
+    const dayMarkers = new Map();
+    const visibleMarkers = (state.markers || []).filter(m => {
+      const ms = parseDay(m.date);
+      const me = parseDay(m.endDate || m.date);
+      return me >= startDay && ms <= endDay;
+    });
+    for (const m of visibleMarkers) {
+      const ms = Math.max(startDay, parseDay(m.date));
+      const me = Math.min(endDay, parseDay(m.endDate || m.date));
+      for (let d = ms; d <= me; d++) {
+        if (!dayMarkers.has(d)) dayMarkers.set(d, []);
+        dayMarkers.get(d).push(m);
+      }
+    }
+
+    // Header HTML
+    let monthHtml = '';
+    let weekHtml = '';
+    let dayHtml = '';
+    let tintHtml = '';
+    let colLinesHtml = '';
+
+    // Months
+    let cur = startDay;
+    while (cur <= endDay) {
+      const dt = dayToObj(cur);
+      const mo = dt.getUTCMonth();
+      const yr = dt.getUTCFullYear();
+      const moEnd = Math.min(endDay, ymdToDay(yr, mo + 2, 1) - 1);
+      const x = (cur - startDay) * dayPx;
+      const w = (moEnd - cur + 1) * dayPx;
+      monthHtml += `<div class="hdr-month" style="left:${x}px;width:${w}px;">${yr !== y ? yr + '.' : ''}${mo + 1}월</div>`;
+      colLinesHtml += `<div class="grid-col-line month" style="left:${x}px;"></div>`;
+      cur = moEnd + 1;
+    }
+
+    // Weeks
+    cur = startDay;
+    while (cur <= endDay) {
+      const wkEnd = Math.min(endDay, mondayOf(cur) + 6);
+      const x = (cur - startDay) * dayPx;
+      const w = (wkEnd - cur + 1) * dayPx;
+      if (w >= 16) {
+        weekHtml += `<div class="hdr-week" style="left:${x}px;width:${w}px;">W${isoWeek(cur)}</div>`;
+      }
+      cur = wkEnd + 1;
+    }
+
+    // Days + Tints
+    const td = todayDay();
+    for (let d = startDay; d <= endDay; d++) {
+      const x = (d - startDay) * dayPx;
+      const wDay = wd(d);
+      const dm = dayMarkers.get(d) || [];
+      const hasHol = dm.some(m => m.style === 'holiday');
+      const hasVac = dm.some(m => m.style === 'vacation');
+      let cls = '';
+      let tint = '';
+      if (d === td) { cls = 'today'; }
+      else if (hasHol) { cls = 'hol'; tint = 'var(--hol-bg)'; }
+      else if (hasVac) { cls = 'vac'; tint = 'var(--vac-bg)'; }
+      else if (wDay === 0) { cls = 'sun'; tint = 'var(--sun-bg)'; }
+      else if (wDay === 6) { cls = 'sat'; tint = 'var(--sat-bg)'; }
+
+      if (dayPx >= 10) {
+        const dt = dayToObj(d);
+        const label = activePeriod === 'week' ? `${dt.getUTCDate()}(${WD_KO[wDay]})` : `${dt.getUTCDate()}`;
+        dayHtml += `<div class="hdr-day ${cls}" style="left:${x}px;width:${dayPx}px;">${label}</div>`;
+      } else if (d === td) {
+        dayHtml += `<div class="hdr-day today" style="left:${x}px;width:${Math.max(dayPx, 10)}px;z-index:2;"></div>`;
+      }
+      if (tint) {
+        tintHtml += `<div class="col-tint" style="left:${x}px;width:${dayPx}px;background:${tint};"></div>`;
+      }
+      if (activePeriod === 'week' || (dayPx >= 11 && wDay === 1)) {
+        colLinesHtml += `<div class="grid-col-line" style="left:${x}px;"></div>`;
+      }
+    }
+
+    // Left column groups
+    let leftHtml = '';
+    let rowLinesHtml = '';
+    for (const band of groupBands) {
+      const g = band.group;
+      const top = band.startRow * rowH;
+      const h = band.span * rowH;
+      const bg = g.bgColor || '#1e293b';
+      const fg = g.bgColor ? (g.textColor || '#0F172A') : '#e2e8f0';
+      leftHtml += `<div class="group-cell" style="top:${top}px;height:${h}px;background:${esc(bg)};color:${esc(fg)};">${esc(g.name || '')}</div>`;
+      for (let i = 0; i < band.span; i++) {
+        const ry = (band.startRow + i + 1) * rowH;
+        rowLinesHtml += `<div class="grid-row-line ${i === band.span - 1 ? 'group-end' : ''}" style="top:${ry}px;"></div>`;
+      }
+    }
+
+    // Milestone vertical bands & top caps
+    let msHtml = '';
+    visibleMarkers.filter(m => String(m.style).startsWith('milestone')).forEach((m, idx) => {
+      const ms = Math.max(startDay, parseDay(m.date));
+      const me = Math.min(endDay, parseDay(m.endDate || m.date));
+      const x = (ms - startDay) * dayPx;
+      const w = Math.max(4, (me - ms + 1) * dayPx);
+      const meta = MARKER_META[m.style] || MARKER_META.milestone;
+      msHtml += `<div class="milestone-band" data-mid="${esc(m.id)}" style="left:${x}px;width:${w}px;background:${meta.tint};border-left:1.5px solid ${meta.fill};border-right:1.5px solid ${meta.fill};"></div>`;
+      if (m.label) {
+        const topOff = 2 + (idx % 2) * 17;
+        msHtml += `<div class="milestone-cap" data-mid="${esc(m.id)}" style="left:${x}px;top:${topOff}px;background:${meta.fill};">${esc(m.label)}</div>`;
+      }
+    });
+
+    // Tasks
+    let tasksHtml = '';
+    const scopeFilter = activePeriod === 'week' ? ['week', 'quarter'] : ['quarter', 'week'];
+    const visibleTasks = (state.tasks || []).filter(t => {
+      if (activeGroupFilter !== 'all' && t.groupId !== activeGroupFilter) return false;
+      const ts = parseDay(t.start);
+      const te = parseDay(t.end);
+      if (te < startDay || ts > endDay) return false;
+      if (!rowMap.has(t.groupId || null)) return false;
+      if (activePeriod !== 'week' && t.scope === 'week') return false;
+      return scopeFilter.includes(t.scope || 'quarter');
+    });
+
+    for (const t of visibleTasks) {
+      const ts = parseDay(t.start) + (t.startHalf === 1 ? 0.5 : 0);
+      const te = parseDay(t.end) + (t.endHalf === 0 ? 0.5 : 1.0);
+      const cs = Math.max(startDay, ts);
+      const ce = Math.min(endDay + 1, te);
+      const x = (cs - startDay) * dayPx;
+      const w = Math.max(8, (ce - cs) * dayPx);
+
+      const bandStart = rowMap.get(t.groupId || null);
+      const g = getGroupById(t.groupId);
+      const maxSpan = g ? Math.max(1, Number(g.rowSpan) || 1) : 10;
+      let lr = Number(t.localRow) || 0;
+      let rs = Math.max(1, Number(t.rowSpan) || 1);
+      if (activePeriod === 'week' && t.scope === 'week') {
+        // map fine weekly sub-row inside group cleanly
+        lr = Math.min(maxSpan - 1, Math.floor(lr / 6));
+        rs = Math.max(1, Math.round(rs / 6));
+      } else {
+        lr = Math.min(maxSpan - 1, lr);
+      }
+      const top = (bandStart + lr) * rowH + 3;
+      const h = Math.max(18, Math.min(rs, Math.max(1, maxSpan - lr)) * rowH - 6);
+      const c = getTaskColors(t);
+      const cls = t.scope === 'week' ? 'scope-week' : '';
+      tasksHtml += `<div class="task-bar ${cls}" data-tid="${esc(t.id)}" style="left:${x}px;top:${top}px;width:${w}px;height:${h}px;background:${esc(c.fill)};color:${esc(c.text)};border-color:${esc(c.border)};">${esc(t.title || '(제목 없음)')}</div>`;
+    }
+
+    // Today line
+    let todayHtml = '';
+    if (td >= startDay && td <= endDay) {
+      const tx = (td - startDay + 0.5) * dayPx;
+      todayHtml = `<div class="today-line" id="todayLineEl" style="left:${tx}px;"></div>`;
+    }
+
+    wrap.style.width = `${leftW + timelineW}px`;
+    wrap.innerHTML = `
+      <div class="gantt-header" style="height:${hdrH}px;">
+        <div class="gantt-corner" style="width:${leftW}px;height:${hdrH}px;">대분류</div>
+        <div class="gantt-hdr-timeline" style="width:${timelineW}px;height:${hdrH}px;">
+          ${monthHtml}${weekHtml}${dayHtml}
+        </div>
+      </div>
+      <div class="gantt-body" style="height:${bodyH}px;">
+        <div class="gantt-left-col" style="width:${leftW}px;height:${bodyH}px;">${leftHtml}</div>
+        <div class="gantt-grid" style="width:${timelineW}px;height:${bodyH}px;">
+          ${tintHtml}${colLinesHtml}${rowLinesHtml}${msHtml}${tasksHtml}${todayHtml}
+        </div>
+      </div>
+    `;
+
+    wrap.querySelectorAll('[data-tid]').forEach(el => {
+      el.addEventListener('click', () => {
+        const task = state.tasks.find(t => t.id === el.dataset.tid);
+        if (task) openTaskDetail(task);
+      });
+    });
+    wrap.querySelectorAll('[data-mid]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const mk = state.markers.find(m => m.id === el.dataset.mid);
+        if (mk) openMarkerDetail(mk);
+      });
+    });
+
+    if (autoScrollToday) jumpToToday(false);
+  }
+
+  function jumpToToday(switchPeriod = true) {
+    if (!state) return;
+    const td = todayDay();
+    if (switchPeriod && dayToObj(td).getUTCFullYear() === (state.year || 2027)) {
+      const targetQ = 'q' + (Math.floor(dayToObj(td).getUTCMonth() / 3) + 1);
+      if (activePeriod !== 'week' && activePeriod !== targetQ) {
+        activePeriod = targetQ;
+        syncPeriodPills();
+        renderTimeline(false);
+      } else if (activePeriod === 'week') {
+        activeWeekStart = mondayOf(td);
+        syncPeriodPills();
+        renderTimeline(false);
+      }
+    }
+    requestAnimationFrame(() => {
+      const el = document.getElementById('todayLineEl');
+      const sc = document.getElementById('ganttScroller');
+      if (el && sc) {
+        const left = Math.max(0, el.offsetLeft - sc.clientWidth * 0.35);
+        sc.scrollTo({ left, behavior: 'smooth' });
+      } else if (switchPeriod) {
+        showToast('현재 기간에 오늘 날짜가 없습니다.');
+      }
+    });
+  }
+
+  function renderAgenda() {
+    const list = document.getElementById('agendaList');
+    if (!state) {
+      list.innerHTML = '<div class="empty-timeline-hint">데이터를 불러오면 일정 목록이 표시됩니다.</div>';
+      return;
+    }
+    const td = todayDay();
+    const wkStart = mondayOf(td);
+    const dt = dayToObj(td);
+    const moStart = ymdToDay(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 1);
+    const moEnd = ymdToDay(dt.getUTCFullYear(), dt.getUTCMonth() + 2, 1) - 1;
+    const q = (document.getElementById('agendaSearch').value || '').trim().toLowerCase();
+
+    const filtered = (state.tasks || []).filter(t => {
+      const ts = parseDay(t.start);
+      const te = parseDay(t.end);
+      if (agendaFilter === 'today' && !(ts <= td && te >= td)) return false;
+      if (agendaFilter === 'week' && !(te >= wkStart && ts <= wkStart + 6)) return false;
+      if (agendaFilter === 'nextweek' && !(te >= wkStart + 7 && ts <= wkStart + 13)) return false;
+      if (agendaFilter === 'month' && !(te >= moStart && ts <= moEnd)) return false;
+      if (q) {
+        const g = getGroupById(t.groupId);
+        const hay = `${t.title} ${t.note || ''} ${g ? g.name : ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort((a, b) => parseDay(a.start) - parseDay(b.start) || parseDay(a.end) - parseDay(b.end));
+
+    if (!filtered.length) {
+      list.innerHTML = '<div class="empty-timeline-hint">조건에 맞는 작업이 없습니다.</div>';
+      return;
+    }
+
+    list.innerHTML = filtered.map(t => {
+      const ts = parseDay(t.start);
+      const te = parseDay(t.end);
+      const g = getGroupById(t.groupId);
+      const c = getTaskColors(t);
+      const dd = ddayText(ts, te);
+      const scopeTxt = t.scope === 'week' ? '주간 세부' : '분기';
+      return `<div class="card" data-tid="${esc(t.id)}">
+        <div class="card-stripe" style="background:${esc(c.fill)};border:1px solid ${esc(c.border)};"></div>
+        <div class="card-body">
+          <div class="card-title">${esc(t.title || '(제목 없음)')}</div>
+          <div class="card-meta">
+            <span>${fmtKo(ts)} – ${fmtKo(te)}</span>
+            <span class="tag ${dd.cls}">${dd.text}</span>
+            <span class="tag">${scopeTxt}</span>
+            ${g ? `<span class="tag">${esc(g.name.replace(/\n/g, ' '))}</span>` : ''}
+          </div>
+          ${t.note ? `<div class="card-note">${esc(t.note)}</div>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+
+    list.querySelectorAll('[data-tid]').forEach(el => {
+      el.addEventListener('click', () => {
+        const t = state.tasks.find(x => x.id === el.dataset.tid);
+        if (t) openTaskDetail(t);
+      });
+    });
+  }
+
+  function renderMarkers() {
+    const list = document.getElementById('markerList');
+    if (!state) {
+      list.innerHTML = '<div class="empty-timeline-hint">데이터를 불러오면 마일스톤과 휴일이 표시됩니다.</div>';
+      return;
+    }
+    const items = (state.markers || []).filter(m => {
+      const meta = MARKER_META[m.style] || MARKER_META.milestone;
+      if (markerFilter === 'all') return true;
+      return meta.kind === markerFilter;
+    }).sort((a, b) => parseDay(a.date) - parseDay(b.date));
+
+    if (!items.length) {
+      list.innerHTML = '<div class="empty-timeline-hint">표시할 항목이 없습니다.</div>';
+      return;
+    }
+
+    list.innerHTML = items.map(m => {
+      const ms = parseDay(m.date);
+      const me = parseDay(m.endDate || m.date);
+      const meta = MARKER_META[m.style] || MARKER_META.milestone;
+      const dd = ddayText(ms, me);
+      const rangeStr = ms === me ? fmtKo(ms) : `${fmtKo(ms)} – ${fmtKo(me)}`;
+      return `<div class="card" data-mid="${esc(m.id)}">
+        <div class="card-stripe" style="background:${meta.fill};"></div>
+        <div class="card-body">
+          <div class="card-title">${esc(m.label || meta.label)}</div>
+          <div class="card-meta">
+            <span>${rangeStr}</span>
+            <span class="tag">${meta.label}</span>
+            <span class="tag ${dd.cls}">${dd.text}</span>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+
+    list.querySelectorAll('[data-mid]').forEach(el => {
+      el.addEventListener('click', () => {
+        const m = state.markers.find(x => x.id === el.dataset.mid);
+        if (m) openMarkerDetail(m);
+      });
+    });
+  }
+
+  function openTaskDetail(t) {
+    const ts = parseDay(t.start);
+    const te = parseDay(t.end);
+    const days = Math.max(1, te - ts + 1);
+    const dd = ddayText(ts, te);
+    const g = getGroupById(t.groupId);
+    const p = (state.presets || []).find(x => x.id === t.category);
+    const sHalf = t.startHalf === 1 ? '오후' : '오전';
+    const eHalf = t.endHalf === 0 ? '오전' : '오후';
+
+    document.getElementById('detailTitle').textContent = t.title || '(제목 없음)';
+    document.getElementById('detailGrid').innerHTML = `
+      <div class="detail-k">기간</div><div class="detail-v">${fmtDay(ts)}(${WD_KO[wd(ts)]}) ${sHalf}<br>~ ${fmtDay(te)}(${WD_KO[wd(te)]}) ${eHalf} (${days}일)</div>
+      <div class="detail-k">상태</div><div class="detail-v"><span class="tag ${dd.cls}">${dd.text}</span> <span class="tag">${t.scope === 'week' ? '주간 세부' : '분기'}</span></div>
+      <div class="detail-k">대분류</div><div class="detail-v">${esc(g ? g.name.replace(/\n/g, ' ') : '미분류')}</div>
+      ${p ? `<div class="detail-k">카테고리</div><div class="detail-v">${esc(p.label)}</div>` : ''}
+    `;
+    const noteEl = document.getElementById('detailNote');
+    if (t.note) {
+      noteEl.style.display = 'block';
+      noteEl.textContent = t.note;
+    } else {
+      noteEl.style.display = 'none';
+    }
+    document.getElementById('detailBackdrop').classList.add('open');
+  }
+
+  function openMarkerDetail(m) {
+    const ms = parseDay(m.date);
+    const me = parseDay(m.endDate || m.date);
+    const meta = MARKER_META[m.style] || MARKER_META.milestone;
+    const dd = ddayText(ms, me);
+    document.getElementById('detailTitle').textContent = m.label || meta.label;
+    document.getElementById('detailGrid').innerHTML = `
+      <div class="detail-k">유형</div><div class="detail-v"><span class="tag" style="background:${meta.fill};color:#fff;border:none;">${meta.label}</span></div>
+      <div class="detail-k">날짜</div><div class="detail-v">${ms === me ? fmtDay(ms) + '(' + WD_KO[wd(ms)] + ')' : fmtDay(ms) + ' ~ ' + fmtDay(me) + ' (' + (me - ms + 1) + '일)'}</div>
+      <div class="detail-k">상태</div><div class="detail-v"><span class="tag ${dd.cls}">${dd.text}</span></div>
+    `;
+    document.getElementById('detailNote').style.display = 'none';
+    document.getElementById('detailBackdrop').classList.add('open');
+  }
+
+  function renderAll(autoScroll = false) {
+    updateHeader();
+    renderGroupFilters();
+    renderTimeline(autoScroll);
+    renderAgenda();
+    renderMarkers();
+  }
+
+  function applyLoadedState(obj, syncedAt, shouldCache = true) {
+    if (!obj || !Array.isArray(obj.tasks) || !Array.isArray(obj.markers)) {
+      throw new Error('올바른 Gantt Studio JSON 형식이 아닙니다.');
+    }
+    state = obj;
+    lastSyncAt = syncedAt || new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    if (shouldCache) saveCache(obj, lastSyncAt);
+    pickDefaultPeriod();
+    renderAll(true);
+  }
+
+  function handleParsedPayload(parsed, isFromCache = false) {
+    if (GanttCrypto.isEncryptedPayload(parsed)) {
+      pendingEncryptedPayload = parsed;
+      if (cfg.pass) {
+        try {
+          const dec = GanttCrypto.decryptText(parsed, cfg.pass);
+          const obj = JSON.parse(dec);
+          pendingEncryptedPayload = null;
+          applyLoadedState(obj, new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }), !isFromCache);
+          if (!isFromCache) showToast('최신 일정으로 업데이트됨');
+          return;
+        } catch (_) {
+          // Wrong saved passphrase -> ask interactively
+        }
+      }
+      document.getElementById('passErr').style.display = 'none';
+      document.getElementById('passPromptInput').value = '';
+      document.getElementById('passBackdrop').classList.add('open');
+      setTimeout(() => document.getElementById('passPromptInput').focus(), 60);
+      return;
+    }
+    applyLoadedState(parsed, new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }), !isFromCache);
+    if (!isFromCache) showToast('최신 일정으로 업데이트됨');
+  }
+
+  async function fetchFromGist(manual = false) {
+    if (!cfg.gistId) {
+      if (manual) openSettings();
+      return;
+    }
+    const btn = document.getElementById('btnRefresh');
+    btn.classList.add('spinning');
+    try {
+      const resp = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}`, {
+        cache: 'no-store',
+        headers: { 'Accept': 'application/vnd.github+json' },
+      });
+      if (!resp.ok) {
+        throw new Error(resp.status === 404 ? 'Gist ID를 찾을 수 없습니다 (404).' : `불러오기 실패 (HTTP ${resp.status})`);
+      }
+      const gist = await resp.json();
+      const file = gist.files && (gist.files['gantt_data.json'] || Object.values(gist.files)[0]);
+      if (!file) throw new Error('Gist 안에 JSON 파일이 없습니다.');
+      let rawText = file.content;
+      if (file.truncated && file.raw_url) {
+        const r2 = await fetch(file.raw_url, { cache: 'no-store' });
+        rawText = await r2.text();
+      }
+      const parsed = JSON.parse(rawText);
+      handleParsedPayload(parsed, false);
+    } catch (err) {
+      showToast(err.message || '네트워크 오류');
+    } finally {
+      btn.classList.remove('spinning');
+    }
+  }
+
+  function openSettings() {
+    document.getElementById('cfgGistId').value = cfg.gistId || '';
+    document.getElementById('cfgPass').value = cfg.pass || '';
+    document.getElementById('cfgStatusText').textContent = state
+      ? `현재 로드됨: ${state.tasks.length}개 작업, ${state.markers.length}개 마커 (동기화 ${lastSyncAt || '-'})`
+      : '아직 로드된 데이터가 없습니다.';
+    document.getElementById('settingsBackdrop').classList.add('open');
+  }
+
+  // Event bindings
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('viewTimeline').classList.toggle('active', activeTab === 'timeline');
+      document.getElementById('viewAgenda').classList.toggle('active', activeTab === 'agenda');
+      document.getElementById('viewMarkers').classList.toggle('active', activeTab === 'markers');
+    });
+  });
+
+  document.querySelectorAll('#timelineCtrl [data-period]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activePeriod = btn.dataset.period;
+      syncPeriodPills();
+      renderTimeline(true);
+    });
+  });
+  document.getElementById('btnJumpToday').addEventListener('click', () => jumpToToday(true));
+  document.getElementById('btnZoom').addEventListener('click', () => {
+    zoomLevel = (zoomLevel + 1) % 3;
+    document.getElementById('btnZoom').textContent = ['🔍 축소', '🔍 기본', '🔍 확대'][zoomLevel];
+    renderTimeline(false);
+  });
+  document.getElementById('btnPrevWk').addEventListener('click', () => {
+    activeWeekStart -= 7;
+    syncPeriodPills();
+    renderTimeline(false);
+  });
+  document.getElementById('btnNextWk').addEventListener('click', () => {
+    activeWeekStart += 7;
+    syncPeriodPills();
+    renderTimeline(false);
+  });
+
+  document.querySelectorAll('#agendaFilterStrip [data-af]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      agendaFilter = btn.dataset.af;
+      document.querySelectorAll('#agendaFilterStrip [data-af]').forEach(b => b.classList.toggle('active', b === btn));
+      renderAgenda();
+    });
+  });
+  document.getElementById('agendaSearch').addEventListener('input', renderAgenda);
+
+  document.querySelectorAll('#markerFilterStrip [data-mf]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      markerFilter = btn.dataset.mf;
+      document.querySelectorAll('#markerFilterStrip [data-mf]').forEach(b => b.classList.toggle('active', b === btn));
+      renderMarkers();
+    });
+  });
+
+  document.getElementById('btnRefresh').addEventListener('click', () => fetchFromGist(true));
+  document.getElementById('btnSettings').addEventListener('click', openSettings);
+  document.getElementById('btnCloseCfg').addEventListener('click', () => document.getElementById('settingsBackdrop').classList.remove('open'));
+  document.getElementById('btnCloseDetail').addEventListener('click', () => document.getElementById('detailBackdrop').classList.remove('open'));
+  document.getElementById('detailBackdrop').addEventListener('click', (e) => {
+    if (e.target.id === 'detailBackdrop') e.currentTarget.classList.remove('open');
+  });
+
+  document.getElementById('btnSaveCfg').addEventListener('click', () => {
+    cfg.gistId = document.getElementById('cfgGistId').value.trim();
+    cfg.pass = document.getElementById('cfgPass').value;
+    saveCfg();
+    document.getElementById('settingsBackdrop').classList.remove('open');
+    fetchFromGist(true);
+  });
+  document.getElementById('btnClearCache').addEventListener('click', () => {
+    localStorage.removeItem(CACHE_KEY);
+    cfg.pass = '';
+    saveCfg();
+    state = null;
+    lastSyncAt = '';
+    renderAll();
+    document.getElementById('settingsBackdrop').classList.remove('open');
+    showToast('캐시와 비밀번호를 초기화했습니다.');
+  });
+  document.getElementById('btnOpenLocal').addEventListener('click', () => document.getElementById('localFileInput').click());
+  document.getElementById('localFileInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        document.getElementById('settingsBackdrop').classList.remove('open');
+        handleParsedPayload(parsed, true);
+        showToast('로컬 파일을 열었습니다.');
+      } catch (err) {
+        showToast('파일 오류: ' + err.message);
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+    e.target.value = '';
+  });
+
+  document.getElementById('btnPassCancel').addEventListener('click', () => {
+    document.getElementById('passBackdrop').classList.remove('open');
+  });
+  function submitPassphrase() {
+    const pass = document.getElementById('passPromptInput').value;
+    const errEl = document.getElementById('passErr');
+    if (!pendingEncryptedPayload) return;
+    try {
+      const dec = GanttCrypto.decryptText(pendingEncryptedPayload, pass);
+      const obj = JSON.parse(dec);
+      if (document.getElementById('passRememberChk').checked) {
+        cfg.pass = pass;
+        saveCfg();
+      }
+      pendingEncryptedPayload = null;
+      document.getElementById('passBackdrop').classList.remove('open');
+      applyLoadedState(obj, new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }), true);
+      showToast('복호화 완료!');
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.style.display = 'block';
+    }
+  }
+  document.getElementById('btnPassSubmit').addEventListener('click', submitPassphrase);
+  document.getElementById('passPromptInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submitPassphrase();
+  });
+
+  // Boot: read URL Gist ID -> render cache immediately -> background refresh
+  const urlGistId = readGistIdFromUrl();
+  if (urlGistId && urlGistId !== cfg.gistId) {
+    cfg.gistId = urlGistId;
+    saveCfg();
+  }
+  const cached = loadCache();
+  if (cached && cached.data) {
+    try {
+      state = cached.data;
+      lastSyncAt = cached.syncedAt || '';
+      pickDefaultPeriod();
+      renderAll(true);
+    } catch (_) {
+      renderAll();
+    }
+  } else {
+    renderAll();
+  }
+  if (cfg.gistId) {
+    fetchFromGist(false);
+  }
+})();
+</script>
+</body>
+</html>
