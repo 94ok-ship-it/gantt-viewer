@@ -122,6 +122,38 @@
     scrollbar-width: none;
   }
   .ctrl-strip::-webkit-scrollbar { display: none; }
+  .week-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: #111b30;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .week-select {
+    flex: 1;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: inherit;
+    outline: none;
+  }
+  .week-select:focus { border-color: var(--accent); }
+  .gantt-grid.week-grid-bg {
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--grid-line) 0,
+      var(--grid-line) 1px,
+      transparent 1px,
+      transparent var(--day-px, 48px)
+    );
+  }
   .pill {
     flex-shrink: 0;
     background: var(--surface);
@@ -714,11 +746,11 @@
         <div class="sep-dot"></div>
         <button class="pill today-btn" id="btnJumpToday">📍오늘</button>
         <button class="pill" id="btnZoom">🔍 기본</button>
-        <div class="week-nav" id="weekNav" style="display:none;">
-          <button class="pill" id="btnPrevWk">◀</button>
-          <span id="weekLabel" style="font-size:11px;font-weight:700;color:#cbd5e1;white-space:nowrap;"></span>
-          <button class="pill" id="btnNextWk">▶</button>
-        </div>
+      </div>
+      <div class="week-bar" id="weekBar" style="display:none;">
+        <button class="pill" id="btnPrevWk" aria-label="이전 주">◀ 주</button>
+        <select class="week-select" id="weekSelect" aria-label="주차 선택"></select>
+        <button class="pill" id="btnNextWk" aria-label="다음 주">주 ▶</button>
       </div>
       <div class="ctrl-strip" id="groupFilterStrip" style="padding-top:4px;padding-bottom:7px;"></div>
       <div class="gantt-scroller" id="ganttScroller">
@@ -1113,6 +1145,9 @@ const GanttCrypto = (() => {
   let activePeriod = 'q1'; // q1|q2|q3|q4|week
   let activeYear = 2027;
   let activeWeekStart = mondayOf(todayDay());
+  let timelineStartDay = 0;
+  let timelineEndDay = 0;
+  let timelineDayPx = 11.5;
   let activeGroupFilter = 'all';
   let zoomLevel = 1; // 0=compact, 1=normal, 2=wide
   let agendaFilter = 'week';
@@ -1204,18 +1239,47 @@ const GanttCrypto = (() => {
     syncPeriodPills();
   }
 
+  function populateWeekSelect(year) {
+    const sel = document.getElementById('weekSelect');
+    if (!sel) return;
+    const minMon = mondayOf(ymdToDay(year, 1, 1));
+    const maxMon = mondayOf(ymdToDay(year, 12, 31));
+    const opts = [];
+    for (let mon = minMon; mon <= maxMon; mon += 7) {
+      const thuDt = dayToObj(mon + 3);
+      const m = thuDt.getUTCMonth() + 1;
+      const w = isoWeek(mon);
+      opts.push(`<option value="${mon}">${m}월 W${String(w).padStart(2,'0')} (${fmtMD(mon)}–${fmtMD(mon + 6)})</option>`);
+    }
+    if (activeWeekStart < minMon || activeWeekStart > maxMon) {
+      const thuDt = dayToObj(activeWeekStart + 3);
+      const w = isoWeek(activeWeekStart);
+      opts.unshift(`<option value="${activeWeekStart}">${thuDt.getUTCFullYear()}.${thuDt.getUTCMonth()+1}월 W${String(w).padStart(2,'0')} (${fmtMD(activeWeekStart)}–${fmtMD(activeWeekStart + 6)})</option>`);
+    }
+    sel.innerHTML = opts.join('');
+    sel.value = String(activeWeekStart);
+  }
+
+  function scrollToWeek(monDay, smooth = true) {
+    if (activePeriod !== 'week') return;
+    requestAnimationFrame(() => {
+      const sc = document.getElementById('ganttScroller');
+      if (!sc) return;
+      const left = Math.max(0, (monDay - timelineStartDay) * timelineDayPx);
+      sc.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' });
+    });
+  }
+
   function syncPeriodPills() {
     document.querySelectorAll('#timelineCtrl [data-period]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.period === activePeriod);
     });
-    const wkNav = document.getElementById('weekNav');
+    const wkBar = document.getElementById('weekBar');
     if (activePeriod === 'week') {
-      activeYear = dayToObj(activeWeekStart + 3).getUTCFullYear();
-      wkNav.style.display = 'flex';
-      const w = isoWeek(activeWeekStart);
-      document.getElementById('weekLabel').textContent = `${activeYear} W${String(w).padStart(2,'0')} ${fmtMD(activeWeekStart)}–${fmtMD(activeWeekStart + 6)}`;
+      if (wkBar) wkBar.style.display = 'flex';
+      populateWeekSelect(activeYear);
     } else {
-      wkNav.style.display = 'none';
+      if (wkBar) wkBar.style.display = 'none';
     }
     const yearEl = document.getElementById('yearLabel');
     if (yearEl) yearEl.textContent = `${activeYear}`;
@@ -1294,8 +1358,8 @@ const GanttCrypto = (() => {
     const y = activeYear || Number(state.year) || 2027;
     let startDay, endDay;
     if (activePeriod === 'week') {
-      startDay = activeWeekStart;
-      endDay = activeWeekStart + 6;
+      startDay = mondayOf(ymdToDay(y, 1, 1));
+      endDay = mondayOf(ymdToDay(y, 12, 31)) + 6;
     } else {
       const q = Number(activePeriod.slice(1)) || 1;
       const sm = (q - 1) * 3 + 1;
@@ -1305,8 +1369,11 @@ const GanttCrypto = (() => {
     }
 
     const dayCount = endDay - startDay + 1;
-    const dayPxTable = activePeriod === 'week' ? [48, 68, 92] : [6.5, 11.5, 18];
+    const dayPxTable = activePeriod === 'week' ? [34, 48, 68] : [6.5, 11.5, 18];
     const dayPx = dayPxTable[zoomLevel] || dayPxTable[1];
+    timelineStartDay = startDay;
+    timelineEndDay = endDay;
+    timelineDayPx = dayPx;
     const leftW = activePeriod === 'week' ? 78 : 88;
     const rowH = activePeriod === 'week' ? 40 : 32;
     const hdrH = 62;
@@ -1390,7 +1457,7 @@ const GanttCrypto = (() => {
       if (tint) {
         tintHtml += `<div class="col-tint" style="left:${x}px;width:${dayPx}px;background:${tint};"></div>`;
       }
-      if (activePeriod === 'week' || (dayPx >= 11 && wDay === 1)) {
+      if (activePeriod !== 'week' && dayPx >= 11 && wDay === 1) {
         colLinesHtml += `<div class="grid-col-line" style="left:${x}px;"></div>`;
       }
     }
@@ -1483,7 +1550,7 @@ const GanttCrypto = (() => {
       </div>
       <div class="gantt-body" style="height:${bodyH}px;">
         <div class="gantt-left-col" style="width:${leftW}px;height:${bodyH}px;">${leftHtml}</div>
-        <div class="gantt-grid" style="width:${timelineW}px;height:${bodyH}px;">
+        <div class="gantt-grid ${activePeriod === 'week' ? 'week-grid-bg' : ''}" style="width:${timelineW}px;height:${bodyH}px;--day-px:${dayPx}px;">
           ${tintHtml}${colLinesHtml}${rowLinesHtml}${msHtml}${tasksHtml}${todayHtml}
         </div>
       </div>
@@ -1503,7 +1570,13 @@ const GanttCrypto = (() => {
       });
     });
 
-    if (autoScrollToday) jumpToToday(false);
+    if (autoScrollToday) {
+      if (activePeriod === 'week') {
+        scrollToWeek(activeWeekStart, false);
+      } else {
+        jumpToToday(false);
+      }
+    }
   }
 
   function jumpToToday(switchPeriod = true) {
@@ -1519,11 +1592,9 @@ const GanttCrypto = (() => {
         changed = true;
       }
       if (activePeriod === 'week') {
-        const tdMon = mondayOf(td);
-        if (activeWeekStart !== tdMon) {
-          activeWeekStart = tdMon;
-          changed = true;
-        }
+        activeWeekStart = mondayOf(td);
+        const sel = document.getElementById('weekSelect');
+        if (sel && !changed) sel.value = String(activeWeekStart);
       } else if (activePeriod !== targetQ) {
         activePeriod = targetQ;
         changed = true;
@@ -1801,7 +1872,7 @@ const GanttCrypto = (() => {
       activeWeekStart = mondayOf(ymdToDay(activeYear, m, d));
     }
     syncPeriodPills();
-    renderTimeline(false);
+    renderTimeline(activePeriod === 'week');
   }
   document.getElementById('btnPrevYear').addEventListener('click', () => shiftYear(-1));
   document.getElementById('btnNextYear').addEventListener('click', () => shiftYear(1));
@@ -1810,8 +1881,13 @@ const GanttCrypto = (() => {
     btn.addEventListener('click', () => {
       const nextPeriod = btn.dataset.period;
       if (nextPeriod === 'week' && activePeriod !== 'week') {
-        const q = Number(activePeriod.slice(1)) || 1;
-        activeWeekStart = mondayOf(ymdToDay(activeYear, (q - 1) * 3 + 1, 1));
+        const td = todayDay();
+        if (dayToObj(td).getUTCFullYear() === activeYear) {
+          activeWeekStart = mondayOf(td);
+        } else {
+          const q = Number(activePeriod.slice(1)) || 1;
+          activeWeekStart = mondayOf(ymdToDay(activeYear, (q - 1) * 3 + 1, 1));
+        }
       }
       activePeriod = nextPeriod;
       syncPeriodPills();
@@ -1823,17 +1899,47 @@ const GanttCrypto = (() => {
     zoomLevel = (zoomLevel + 1) % 3;
     document.getElementById('btnZoom').textContent = ['🔍 축소', '🔍 기본', '🔍 확대'][zoomLevel];
     renderTimeline(false);
+    if (activePeriod === 'week') scrollToWeek(activeWeekStart, false);
   });
-  document.getElementById('btnPrevWk').addEventListener('click', () => {
-    activeWeekStart -= 7;
-    syncPeriodPills();
-    renderTimeline(false);
+
+  function goToWeek(nextMon) {
+    if (nextMon < timelineStartDay || nextMon + 6 > timelineEndDay) {
+      activeWeekStart = nextMon;
+      activeYear = dayToObj(nextMon + 3).getUTCFullYear();
+      syncPeriodPills();
+      renderTimeline(false);
+      scrollToWeek(nextMon, false);
+      return;
+    }
+    activeWeekStart = nextMon;
+    const sel = document.getElementById('weekSelect');
+    if (sel) sel.value = String(activeWeekStart);
+    scrollToWeek(activeWeekStart, true);
+  }
+  document.getElementById('btnPrevWk').addEventListener('click', () => goToWeek(activeWeekStart - 7));
+  document.getElementById('btnNextWk').addEventListener('click', () => goToWeek(activeWeekStart + 7));
+  document.getElementById('weekSelect').addEventListener('change', (e) => {
+    const mon = Number(e.target.value);
+    if (!Number.isNaN(mon)) goToWeek(mon);
   });
-  document.getElementById('btnNextWk').addEventListener('click', () => {
-    activeWeekStart += 7;
-    syncPeriodPills();
-    renderTimeline(false);
-  });
+
+  let scrollSyncRaf = 0;
+  document.getElementById('ganttScroller').addEventListener('scroll', () => {
+    if (activePeriod !== 'week' || !timelineDayPx) return;
+    if (scrollSyncRaf) return;
+    scrollSyncRaf = requestAnimationFrame(() => {
+      scrollSyncRaf = 0;
+      const sc = document.getElementById('ganttScroller');
+      if (!sc || activePeriod !== 'week') return;
+      const visibleDay = timelineStartDay + Math.floor((sc.scrollLeft + 8) / timelineDayPx);
+      const mon = mondayOf(visibleDay);
+      if (mon !== activeWeekStart && mon >= timelineStartDay && mon <= timelineEndDay) {
+        activeWeekStart = mon;
+        const sel = document.getElementById('weekSelect');
+        if (sel && sel.value !== String(mon)) sel.value = String(mon);
+      }
+    });
+  }, { passive: true });
 
   document.querySelectorAll('#agendaFilterStrip [data-af]').forEach(btn => {
     btn.addEventListener('click', () => {
